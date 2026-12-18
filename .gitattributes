@@ -1,2 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+android/build/** linguist-generated=true
+windows/** linguist-generated=true
+linux/** linguist-generated=true
+macos/** linguist-generated=true
+ios/** linguist-generated=true
