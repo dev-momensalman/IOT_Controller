@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy - Arduino Bluetooth Car (RC)</title>
+  <title>Privacy Policy | سياسة الخصوصية - Arduino Bluetooth Car (RC)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -117,10 +117,15 @@
       color: #0f172a;
     }
     .lang-section {
-      display: none;
-    }
-    .lang-section.active {
       display: block;
+    }
+    .section-divider {
+      border: 0;
+      border-top: 2px dashed var(--border);
+      margin: 3rem 0;
+    }
+    html {
+      scroll-behavior: smooth;
     }
     .rtl {
       direction: rtl;
@@ -149,16 +154,16 @@
 <body>
   <div class="container">
     <div class="lang-switcher">
-      <button class="lang-btn active" onclick="switchLang('en')">English</button>
-      <button class="lang-btn" onclick="switchLang('ar')">العربية</button>
+      <a class="lang-btn active" href="#lang-en">English — Privacy Policy</a>
+      <a class="lang-btn" href="#lang-ar">العربية — سياسة الخصوصية</a>
     </div>
 
     <!-- ENGLISH SECTION -->
-    <div id="lang-en" class="lang-section active">
+    <div id="lang-en" class="lang-section">
       <div class="header">
         <span class="app-badge">Arduino Bluetooth Car (RC)</span>
         <h1>Privacy Policy</h1>
-        <p class="updated-date">Last Updated: October 1, 2026</p>
+        <p class="updated-date">Last Updated: December 23, 2026</p>
       </div>
 
       <div class="highlight-box">
@@ -228,12 +233,14 @@
       </p>
     </div>
 
+    <hr class="section-divider" />
+
     <!-- ARABIC SECTION -->
     <div id="lang-ar" class="lang-section rtl">
       <div class="header">
         <span class="app-badge">Arduino Bluetooth Car (RC)</span>
         <h1>سياسة الخصوصية</h1>
-        <p class="updated-date">آخر تحديث: 1 أكتوبر 2026</p>
+        <p class="updated-date">آخر تحديث: 23 ديسمبر 2026</p>
       </div>
 
       <div class="highlight-box">
@@ -300,20 +307,5 @@
       &copy; 2026 Arduino Bluetooth Car (RC) &bull; Developed by Momen Salman. All rights reserved.
     </footer>
   </div>
-
-  <script>
-    function switchLang(lang) {
-      document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
-      document.querySelectorAll('.lang-section').forEach(sec => sec.classList.remove('active'));
-      
-      if (lang === 'ar') {
-        document.querySelectorAll('.lang-btn')[1].classList.add('active');
-        document.getElementById('lang-ar').classList.add('active');
-      } else {
-        document.querySelectorAll('.lang-btn')[0].classList.add('active');
-        document.getElementById('lang-en').classList.add('active');
-      }
-    }
-  </script>
 </body>
 </html>
