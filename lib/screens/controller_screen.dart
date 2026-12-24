@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:bluetooth_classic/models/device.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../providers/controller_provider.dart';
+import '../services/ad_service.dart';
 import '../services/bluetooth_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/connection_header.dart';
 import '../widgets/dpad_widget.dart';
 import '../widgets/speed_trim_widget.dart';
@@ -18,26 +19,19 @@ class ControllerScreen extends StatefulWidget {
 }
 
 class _ControllerScreenState extends State<ControllerScreen> {
-  bool _loading = false;
-
   // ─── BT device picker sheet ──────────────────────────────────────────────────
   Future<void> _showDevicePicker() async {
     final bt = context.read<BluetoothService>();
 
-    setState(() => _loading = true);
-
-    // Request permissions first
     await bt.requestPermissions();
 
     List<Device> devices = await bt.getPairedDevices();
-
-    setState(() => _loading = false);
 
     if (!mounted) return;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF141414),
+      backgroundColor: AppColors.surfacePanel,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -53,7 +47,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: AppColors.textMuted,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -61,9 +55,9 @@ class _ControllerScreenState extends State<ControllerScreen> {
             const SizedBox(height: 16),
             Text(
               "PAIRED DEVICES",
-              style: GoogleFonts.robotoMono(
+              style: AppTypography.label(
                 fontSize: 11,
-                color: Colors.white38,
+                color: AppColors.textMuted,
                 letterSpacing: 2,
               ),
             ),
@@ -73,12 +67,11 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
-                    "No paired Bluetooth devices found.\nPair your device in system Bluetooth settings first.",
+                    "No paired Bluetooth devices found.\nPair your device in system settings first.",
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.robotoMono(
-                      color: Colors.white38,
+                    style: AppTypography.body(
                       fontSize: 12,
-                      height: 1.6,
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ),
@@ -90,27 +83,29 @@ class _ControllerScreenState extends State<ControllerScreen> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4FC3F7).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.accentCyan.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(
+                      AppDimens.radiusSmall,
+                    ),
                   ),
                   child: const Icon(
                     Icons.bluetooth_rounded,
-                    color: Color(0xFF4FC3F7),
+                    color: AppColors.accentCyan,
                     size: 20,
                   ),
                 ),
                 title: Text(
                   d.name ?? d.address,
-                  style: GoogleFonts.robotoMono(
-                    color: Colors.white,
+                  style: AppTypography.heading(
                     fontSize: 14,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 subtitle: Text(
                   d.address,
-                  style: GoogleFonts.robotoMono(
-                    color: Colors.white38,
+                  style: AppTypography.mono(
                     fontSize: 11,
+                    color: AppColors.textMuted,
                   ),
                 ),
                 onTap: () async {
@@ -130,48 +125,58 @@ class _ControllerScreenState extends State<ControllerScreen> {
     return Consumer<ControllerProvider>(
       builder: (context, ctrl, _) {
         return Scaffold(
-          backgroundColor: const Color(0xFF0A0A0A),
+          backgroundColor: AppColors.surfaceDeep,
           body: SafeArea(
             child: Column(
               children: [
                 // ── TOP: BT status header ──
                 ConnectionHeader(
-                  onActionPressed: context.read<BluetoothService>().isConnected
-                      ? () async =>
-                            await context.read<BluetoothService>().disconnect()
-                      : _showDevicePicker,
+                  onActionPressed:
+                      context.read<BluetoothService>().isConnected
+                          ? () async {
+                              await context.read<BluetoothService>().disconnect();
+                              AdService.showInterstitialAd();
+                            }
+                          : _showDevicePicker,
                 ),
 
-                // ── Main flexible content ──
+                // ── Main responsive content ──
                 Expanded(
-                  child: Padding(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 16,
                     ),
                     child: Column(
                       children: [
-                        const Spacer(flex: 1),
+                        const SizedBox(height: 12),
 
                         // ── CENTER: D-Pad ──
                         Center(
                           child: AnimatedOpacity(
-                            opacity: ctrl.mode == DriveMode.manual ? 1.0 : 0.35,
+                            opacity: ctrl.mode == DriveMode.manual
+                                ? 1.0
+                                : 0.35,
                             duration: const Duration(milliseconds: 300),
                             child: const DpadWidget(),
                           ),
                         ),
 
-                        const Spacer(flex: 1),
+                        const SizedBox(height: 24),
 
                         // ── BOTTOM CONTROLS GROUP ──
                         Container(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(
+                            AppDimens.spacingLg,
+                          ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.03),
-                            borderRadius: BorderRadius.circular(24),
+                            color: AppColors.surfaceDeep,
+                            borderRadius: BorderRadius.circular(
+                              AppDimens.radiusLarge,
+                            ),
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.05),
+                              color: AppColors.borderFaint,
                             ),
                           ),
                           child: Column(
@@ -181,22 +186,26 @@ class _ControllerScreenState extends State<ControllerScreen> {
                                 opacity: ctrl.mode == DriveMode.manual
                                     ? 1.0
                                     : 0.35,
-                                duration: const Duration(milliseconds: 300),
+                                duration: const Duration(
+                                  milliseconds: 300,
+                                ),
                                 child: const SpeedTrimWidget(),
                               ),
 
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 12),
 
                               // ── Gear Select ──
                               AnimatedOpacity(
                                 opacity: ctrl.mode == DriveMode.manual
                                     ? 1.0
                                     : 0.35,
-                                duration: const Duration(milliseconds: 300),
+                                duration: const Duration(
+                                  milliseconds: 300,
+                                ),
                                 child: const GearSelector(),
                               ),
 
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 12),
 
                               // ── Mode Select ──
                               const ModeSelector(),
@@ -204,10 +213,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
                           ),
                         ),
 
-                        // ── Developer Signature ──
-                        const SizedBox(height: 18),
-
-                        const Spacer(flex: 1),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
@@ -217,52 +223,6 @@ class _ControllerScreenState extends State<ControllerScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-// ─── Mode info card (Auto / Expert) ─────────────────────────────────────────
-class _ModeInfoCard extends StatelessWidget {
-  final DriveMode mode;
-  const _ModeInfoCard({required this.mode});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141414),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Column(
-        children: [
-          Icon(mode.icon, color: const Color(0xFF4FC3F7), size: 36),
-          const SizedBox(height: 10),
-          Text(
-            "${mode.label} MODE ACTIVE",
-            style: GoogleFonts.robotoMono(
-              color: const Color(0xFF4FC3F7),
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            mode == DriveMode.auto
-                ? "Vehicle is in autonomous control.\nManual inputs are disabled."
-                : "Expert mode enabled.\nAdvanced algorithms active.",
-            textAlign: TextAlign.center,
-            style: GoogleFonts.robotoMono(
-              color: Colors.white38,
-              fontSize: 12,
-              height: 1.6,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

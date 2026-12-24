@@ -1,57 +1,70 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'services/ad_service.dart';
 import 'services/bluetooth_service.dart';
 import 'providers/controller_provider.dart';
+import 'screens/splash_screen.dart';
 import 'screens/controller_screen.dart';
+import 'theme/app_theme.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Lock to portrait orientation
+  // Initialize Google Mobile Ads asynchronously
+  AdService.initialize();
+
+  // Lock to portrait orientation & enable Android 15+ Edge-to-Edge
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  // Full immersive dark system chrome
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF0A0A0A),
     systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
   ));
 
   runApp(const RcControllerApp());
 }
 
-class RcControllerApp extends StatelessWidget {
+class RcControllerApp extends StatefulWidget {
   const RcControllerApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final btService = BluetoothService();
+  State<RcControllerApp> createState() => _RcControllerAppState();
+}
 
+class _RcControllerAppState extends State<RcControllerApp> {
+  late final BluetoothService _btService;
+
+  @override
+  void initState() {
+    super.initState();
+    _btService = BluetoothService();
+  }
+
+  @override
+  void dispose() {
+    _btService.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<BluetoothService>.value(value: btService),
+        ChangeNotifierProvider<BluetoothService>.value(value: _btService),
         ChangeNotifierProvider<ControllerProvider>(
-          create: (_) => ControllerProvider(btService: btService),
+          create: (_) => ControllerProvider(btService: _btService),
         ),
       ],
       child: MaterialApp(
-        title: 'Embedded System 2026',
+        title: 'Arduino Bluetooth Car (RC)',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          brightness: Brightness.dark,
-          scaffoldBackgroundColor: const Color(0xFF0A0A0A),
-          colorScheme: const ColorScheme.dark(
-            primary: Color(0xFF4FC3F7),
-            surface: Color(0xFF141414),
-          ),
-          textTheme: GoogleFonts.robotoMonoTextTheme(
-            ThemeData.dark().textTheme,
-          ),
-          splashFactory: NoSplash.splashFactory,
-          highlightColor: Colors.transparent,
-        ),
-        home: const ControllerScreen(),
+        theme: buildAppTheme(),
+        initialRoute: '/',
+        routes: {
+          '/': (context) => const SplashScreen(),
+          '/controller': (context) => const ControllerScreen(),
+        },
       ),
     );
   }

@@ -51,7 +51,11 @@ class BluetoothService extends ChangeNotifier {
       _state = BtConnectionState.connected;
       notifyListeners();
 
+      _plugin.write('1'); // Sync initial gear with Arduino
+
       // Listen for disconnection
+      await _statusSub?.cancel();
+      _statusSub = null;
       _statusSub = _plugin.onDeviceStatusChanged().listen((status) {
         if (status == Device.disconnected) {
           _onDisconnected();
@@ -85,11 +89,11 @@ class BluetoothService extends ChangeNotifier {
           cmd == _lastSentCommand) {
         return;
       }
-      _lastSendTime = now;
     }
 
     // Update last command and notify UI even if disconnected
     // so the user can see what the app is TRYING to send.
+    _lastSendTime = DateTime.now();
     _lastSentCommand = cmd;
     notifyListeners();
 

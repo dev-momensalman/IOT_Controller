@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../constants/bt_commands.dart';
 import '../providers/controller_provider.dart';
+import '../theme/app_theme.dart';
 
-/// Speed trim row: [ − ] ── SPEED TRIM ── [ + ]
+/// 10-segment LED speed gauge with digital percentage readout.
 class SpeedTrimWidget extends StatelessWidget {
   const SpeedTrimWidget({super.key});
 
@@ -13,72 +14,109 @@ class SpeedTrimWidget extends StatelessWidget {
     return Consumer<ControllerProvider>(
       builder: (context, ctrl, _) {
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimens.spacingLg,
+            vertical: AppDimens.spacingMd,
+          ),
           decoration: BoxDecoration(
-            color: const Color(0xFF141414),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: AppColors.surfacePanel,
+            borderRadius: BorderRadius.circular(AppDimens.radiusMedium),
+            border: Border.all(color: AppColors.borderFaint),
           ),
           child: Row(
             children: [
+              // ── Minus button ──
               _SpeedBtn(
                 icon: Icons.remove_rounded,
                 onTap: () => ctrl.send(BtCommands.speedDown),
               ),
+
+              // ── LED Gauge + Readout ──
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    // Label
                     Text(
                       "SPEED LEVEL",
-                      style: GoogleFonts.robotoMono(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white24,
-                        letterSpacing: 2,
+                      style: AppTypography.label(
+                        fontSize: 9,
+                        color: AppColors.textMuted,
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Container(
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 20),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      child: Stack(
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            width: (MediaQuery.of(context).size.width - 200) *
-                                (ctrl.speedTrim / 10),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF4FC3F7), Color(0xFF29B6F6)],
+
+                    // 10-Segment LED Bar
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(10, (i) {
+                            final isActive = i < ctrl.speedTrim;
+                            // Color gradient: cyan → amber → red
+                            Color segColor;
+                            if (i < 6) {
+                              segColor = AppColors.accentCyan;
+                            } else if (i < 8) {
+                              segColor = AppColors.gearAmber;
+                            } else {
+                              segColor = AppColors.hazardRed;
+                            }
+                            final segWidth =
+                                (constraints.maxWidth - 60) / 10 - 3;
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 1.5,
                               ),
-                              borderRadius: BorderRadius.circular(3),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF4FC3F7).withValues(alpha: 0.4),
-                                  blurRadius: 6,
-                                )
-                              ],
-                            ),
-                          ),
-                        ],
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
+                                width: segWidth.clamp(8.0, 20.0),
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: isActive
+                                      ? segColor
+                                      : AppColors.surfaceControl,
+                                  borderRadius: BorderRadius.circular(3),
+                                  border: Border.all(
+                                    color: isActive
+                                        ? segColor.withOpacity(0.6)
+                                        : AppColors.borderFaint,
+                                    width: 0.5,
+                                  ),
+                                  boxShadow: isActive
+                                      ? [
+                                          BoxShadow(
+                                            color: segColor.withOpacity(0.4),
+                                            blurRadius: 6,
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                              ),
+                            );
+                          }),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    // Digital readout
+                    Text(
+                      "LVL ${ctrl.speedTrim.toString().padLeft(2, '0')} / ${ctrl.speedTrim * 10}%",
+                      style: AppTypography.mono(
+                        fontSize: 11,
+                        color: ctrl.speedTrim > 7
+                            ? AppColors.hazardRed
+                            : AppColors.accentCyan,
                       ),
                     ),
                   ],
                 ),
               ),
+
+              // ── Plus button ──
               _SpeedBtn(
                 icon: Icons.add_rounded,
                 onTap: () => ctrl.send(BtCommands.speedUp),
@@ -91,6 +129,7 @@ class SpeedTrimWidget extends StatelessWidget {
   }
 }
 
+// ─── Speed +/- Button ───────────────────────────────────────────────────────
 class _SpeedBtn extends StatefulWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -112,10 +151,10 @@ class _SpeedBtnState extends State<_SpeedBtn>
     super.initState();
     _ac = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 90),
+      duration: const Duration(milliseconds: 80),
     );
     _scale = Tween<double>(begin: 1.0, end: 0.88).animate(
-      CurvedAnimation(parent: _ac, curve: Curves.easeOut),
+      CurvedAnimation(parent: _ac, curve: Curves.easeOutBack),
     );
   }
 
@@ -131,6 +170,7 @@ class _SpeedBtnState extends State<_SpeedBtn>
       onTapDown: (_) {
         setState(() => _pressed = true);
         _ac.forward();
+        HapticFeedback.selectionClick();
         widget.onTap();
       },
       onTapUp: (_) {
@@ -145,22 +185,22 @@ class _SpeedBtnState extends State<_SpeedBtn>
         scale: _scale,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 80),
-          width: 44,
-          height: 44,
+          width: AppDimens.buttonHeightCompact,
+          height: AppDimens.buttonHeightCompact,
           decoration: BoxDecoration(
             color: _pressed
-                ? const Color(0xFF4FC3F7).withOpacity(0.2)
-                : const Color(0xFF1E1E1E),
-            borderRadius: BorderRadius.circular(12),
+                ? AppColors.accentCyan.withOpacity(0.15)
+                : AppColors.surfaceControl,
+            borderRadius: BorderRadius.circular(AppDimens.radiusSmall),
             border: Border.all(
               color: _pressed
-                  ? const Color(0xFF4FC3F7)
-                  : Colors.white.withOpacity(0.12),
+                  ? AppColors.accentCyan.withOpacity(0.5)
+                  : AppColors.borderSubtle,
             ),
           ),
           child: Icon(
             widget.icon,
-            color: _pressed ? const Color(0xFF4FC3F7) : Colors.white70,
+            color: _pressed ? AppColors.accentCyan : AppColors.textSecondary,
             size: 22,
           ),
         ),
@@ -168,7 +208,3 @@ class _SpeedBtnState extends State<_SpeedBtn>
     );
   }
 }
-
-
-
-

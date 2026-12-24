@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/controller_provider.dart';
+import '../theme/app_theme.dart';
 
-/// Gear selection row: 1 2 3 4 with active highlight
+/// Automotive-style gear selector with ultra-responsive, non-blocking touch target.
 class GearSelector extends StatelessWidget {
   const GearSelector({super.key});
 
@@ -11,129 +12,119 @@ class GearSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ControllerProvider>(
       builder: (context, ctrl, _) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 6),
-              child: Text(
+        return Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimens.spacingSm,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.surfacePanel,
+            borderRadius: BorderRadius.circular(AppDimens.radiusMedium),
+            border: Border.all(color: AppColors.borderFaint),
+          ),
+          child: Column(
+            children: [
+              Text(
                 "GEAR SELECT",
-                style: GoogleFonts.robotoMono(
-                  fontSize: 10,
-                  color: Colors.white30,
-                  letterSpacing: 1.5,
+                style: AppTypography.label(
+                  fontSize: 9,
+                  color: AppColors.textMuted,
                 ),
               ),
-            ),
-            Row(
-              children: List.generate(4, (i) {
-                final gearNum = i + 1;
-                final isActive = ctrl.gear == gearNum;
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(right: i < 3 ? 8 : 0),
-                    child: _GearButton(
-                      gear: gearNum,
-                      isActive: isActive,
-                      onTap: () => ctrl.setGear(gearNum),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final totalWidth = constraints.maxWidth;
+                  final gearWidth = totalWidth / 4;
+                  const buttonHeight = 48.0;
+
+                  return SizedBox(
+                    height: buttonHeight,
+                    child: Stack(
+                      children: [
+                        // ── Sliding amber capsule (Ignored for touches so it never blocks gestures) ──
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 100),
+                          curve: Curves.easeOutQuad,
+                          left: (ctrl.gear - 1) * gearWidth + 3,
+                          top: 0,
+                          bottom: 0,
+                          width: gearWidth - 6,
+                          child: IgnorePointer(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.gearAmber.withOpacity(0.18),
+                                borderRadius: BorderRadius.circular(
+                                  AppDimens.radiusSmall,
+                                ),
+                                border: Border.all(
+                                  color: AppColors.gearAmber.withOpacity(0.85),
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.gearAmber.withOpacity(0.35),
+                                    blurRadius: 10,
+                                    spreadRadius: 1,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // ── Interactive Gear Buttons with full hit-test area ──
+                        Row(
+                          children: List.generate(4, (i) {
+                            final gearNum = i + 1;
+                            final isActive = ctrl.gear == gearNum;
+
+                            return Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTapDown: (_) {
+                                  if (ctrl.gear != gearNum) {
+                                    HapticFeedback.mediumImpact();
+                                    ctrl.setGear(gearNum);
+                                  }
+                                },
+                                onTap: () {
+                                  if (ctrl.gear != gearNum) {
+                                    HapticFeedback.mediumImpact();
+                                    ctrl.setGear(gearNum);
+                                  }
+                                },
+                                child: Container(
+                                  height: buttonHeight,
+                                  color: Colors.transparent,
+                                  alignment: Alignment.center,
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: const Duration(milliseconds: 100),
+                                    style: AppTypography.mono(
+                                      fontSize: isActive ? 20 : 17,
+                                      fontWeight: isActive
+                                          ? FontWeight.w900
+                                          : FontWeight.w600,
+                                      color: isActive
+                                          ? AppColors.gearAmber
+                                          : AppColors.textMuted,
+                                    ),
+                                    child: Text("$gearNum"),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
                     ),
-                  ),
-                );
-              }),
-            ),
-          ],
+                  );
+                },
+              ),
+            ],
+          ),
         );
       },
-    );
-  }
-}
-
-class _GearButton extends StatefulWidget {
-  final int gear;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _GearButton({
-    required this.gear,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  State<_GearButton> createState() => _GearButtonState();
-}
-
-class _GearButtonState extends State<_GearButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ac;
-  late Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _ac = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-    );
-    _scale = Tween<double>(begin: 1.0, end: 0.90).animate(
-      CurvedAnimation(parent: _ac, curve: Curves.easeOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ac.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _ac.forward(),
-      onTapUp: (_) {
-        _ac.reverse();
-        widget.onTap();
-      },
-      onTapCancel: () => _ac.reverse(),
-      child: ScaleTransition(
-        scale: _scale,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 48,
-          decoration: BoxDecoration(
-            color: widget.isActive
-                ? Colors.white
-                : const Color(0xFF1A1A1A),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: widget.isActive
-                  ? Colors.white
-                  : Colors.white.withOpacity(0.1),
-            ),
-            boxShadow: widget.isActive
-                ? [
-                    BoxShadow(
-                      color: Colors.white.withOpacity(0.2),
-                      blurRadius: 10,
-                      spreadRadius: 1,
-                    )
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              "${widget.gear}",
-              style: GoogleFonts.robotoMono(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: widget.isActive
-                    ? const Color(0xFF0A0A0A)
-                    : Colors.white60,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

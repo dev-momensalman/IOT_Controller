@@ -1,12 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../providers/controller_provider.dart';
 import '../services/bluetooth_service.dart';
 import '../screens/instructions_screen.dart';
 import '../screens/terminal_screen.dart';
+import '../theme/app_theme.dart';
 
-/// Top status bar: connection dot, device name, current mode badge, last command
+/// Redesigned telemetry-style header with connection status,
+/// device name, descriptive last command, and action buttons.
 class ConnectionHeader extends StatefulWidget {
   final VoidCallback onActionPressed;
   const ConnectionHeader({super.key, required this.onActionPressed});
@@ -18,23 +20,41 @@ class ConnectionHeader extends StatefulWidget {
 class _ConnectionHeaderState extends State<ConnectionHeader> {
   final GlobalKey _buttonKey = GlobalKey();
   OverlayEntry? _calloutEntry;
+  Timer? _calloutTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Small delay to ensure the UI is fully rendered and animations settle
-      Future.delayed(const Duration(milliseconds: 1000), () {
-        if (mounted) {
-          _showCallout();
-        }
+      _calloutTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted) _showCallout();
       });
     });
   }
 
-  void _showCallout() {
-    if (_calloutEntry != null) return; // Already showing
+  /// Maps raw BT command characters to readable labels.
+  String _commandLabel(String cmd) {
+    const labels = {
+      'F': 'FORWARD',
+      'B': 'REVERSE',
+      'L': 'LEFT',
+      'R': 'RIGHT',
+      'S': 'STOP',
+      '1': 'GEAR 1',
+      '2': 'GEAR 2',
+      '3': 'GEAR 3',
+      '4': 'GEAR 4',
+      '+': 'SPD +',
+      '-': 'SPD -',
+      'M': 'MANUAL',
+      'A': 'AUTO',
+      'X': 'EXPERT',
+    };
+    return labels[cmd] ?? cmd;
+  }
 
+  void _showCallout() {
+    if (_calloutEntry != null) return;
     final renderBox =
         _buttonKey.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox == null) return;
@@ -59,7 +79,7 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                // Triangle pointing up
+                // Triangle arrow
                 Padding(
                   padding: EdgeInsets.only(right: arrowPaddingRight),
                   child: ClipPath(
@@ -67,19 +87,21 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
                     child: Container(
                       width: 12,
                       height: 6,
-                      color: const Color(0xFF141414), // Matches card background
+                      color: AppColors.surfacePanel,
                     ),
                   ),
                 ),
-                // Premium Card Bubble
+                // Callout card
                 Container(
                   width: 240,
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141414),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.surfacePanel,
+                    borderRadius: BorderRadius.circular(
+                      AppDimens.radiusMedium,
+                    ),
                     border: Border.all(
-                      color: const Color(0xFF4FC3F7).withOpacity(0.3),
+                      color: AppColors.accentCyan.withOpacity(0.3),
                       width: 1.5,
                     ),
                     boxShadow: [
@@ -98,16 +120,14 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
                         children: [
                           const Icon(
                             Icons.lightbulb_outline_rounded,
-                            color: Color(0xFF4FC3F7),
+                            color: AppColors.accentCyan,
                             size: 16,
                           ),
                           const SizedBox(width: 8),
                           Text(
                             "SYSTEM SETUP",
-                            style: GoogleFonts.robotoMono(
-                              color: Colors.white,
+                            style: AppTypography.heading(
                               fontSize: 12,
-                              fontWeight: FontWeight.bold,
                               letterSpacing: 1.0,
                             ),
                           ),
@@ -116,10 +136,9 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
                       const SizedBox(height: 10),
                       Text(
                         "Wiring diagrams, Bluetooth steps, and receiver Arduino code are available here.",
-                        style: GoogleFonts.robotoMono(
-                          color: Colors.white70,
+                        style: AppTypography.body(
                           fontSize: 10,
-                          height: 1.5,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -131,23 +150,22 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
                               horizontal: 16,
                               vertical: 8,
                             ),
-                            backgroundColor: const Color(
-                              0xFF4FC3F7,
-                            ).withOpacity(0.1),
+                            backgroundColor:
+                                AppColors.accentCyan.withOpacity(0.1),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(6),
                               side: BorderSide(
-                                color: const Color(0xFF4FC3F7).withOpacity(0.3),
+                                color: AppColors.accentCyan.withOpacity(0.3),
                               ),
                             ),
                           ),
                           onPressed: _dismissCallout,
                           child: Text(
-                            "GOT IT / فهمت",
-                            style: GoogleFonts.robotoMono(
-                              color: const Color(0xFF4FC3F7),
+                            "GOT IT",
+                            style: AppTypography.label(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
+                              color: AppColors.accentCyan,
                             ),
                           ),
                         ),
@@ -174,6 +192,7 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
 
   @override
   void dispose() {
+    _calloutTimer?.cancel();
     _dismissCallout();
     super.dispose();
   }
@@ -185,48 +204,28 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFF141414),
+            color: AppColors.surfacePanel,
             border: Border(
-              bottom: BorderSide(color: Colors.white.withOpacity(0.06)),
+              bottom: BorderSide(color: AppColors.borderFaint),
             ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ══ ROW 1: Connection Info + Mode Badge ══
+              // ── ROW 1: Connection Info ──
               Row(
                 children: [
                   // BT state dot
                   GestureDetector(
                     onTap: widget.onActionPressed,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        _StatusDot(connected: bt.isConnected),
-                        if (!bt.isConnected)
-                          AnimatedContainer(
-                            duration: const Duration(seconds: 1),
-                            curve: Curves.easeInOut,
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFF4FC3F7).withOpacity(0.3),
-                                width: 1,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+                    child: _StatusDot(connected: bt.isConnected),
                   ),
                   const SizedBox(width: 12),
 
                   // Connection status text
                   Expanded(
-                    child: InkWell(
+                    child: GestureDetector(
                       onTap: widget.onActionPressed,
-                      borderRadius: BorderRadius.circular(4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -234,14 +233,16 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
                             children: [
                               Flexible(
                                 child: Text(
-                                  bt.isConnected ? "CONNECTED" : "DISCONNECTED",
+                                  bt.isConnected
+                                      ? "CONNECTED"
+                                      : "DISCONNECTED",
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.robotoMono(
+                                  style: AppTypography.label(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
                                     color: bt.isConnected
-                                        ? const Color(0xFF4FC3F7)
-                                        : const Color(0xFF666666),
+                                        ? AppColors.accentCyan
+                                        : AppColors.textMuted,
                                     letterSpacing: 1.5,
                                   ),
                                 ),
@@ -251,22 +252,24 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
                                 const Icon(
                                   Icons.bluetooth_searching_rounded,
                                   size: 12,
-                                  color: Color(0xFF4FC3F7),
+                                  color: AppColors.accentCyan,
                                 ),
                               ],
                             ],
                           ),
                           Text(
-                            bt.isConnected ? bt.deviceName : "TAP TO CONNECT",
+                            bt.isConnected
+                                ? bt.deviceName
+                                : "TAP TO CONNECT",
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.robotoMono(
+                            style: AppTypography.heading(
                               fontSize: 12,
-                              color: bt.isConnected
-                                  ? Colors.white70
-                                  : const Color(0xFF4FC3F7),
                               fontWeight: bt.isConnected
                                   ? FontWeight.normal
                                   : FontWeight.bold,
+                              color: bt.isConnected
+                                  ? AppColors.textSecondary
+                                  : AppColors.accentCyan,
                             ),
                           ),
                         ],
@@ -274,96 +277,43 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
                     ),
                   ),
 
-                  // ── Mode Badge (top-right) ──
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        "MODE",
-                        style: GoogleFonts.robotoMono(
-                          fontSize: 7,
-                          color: const Color(0xFF4FC3F7).withOpacity(0.7),
-                          letterSpacing: 1,
-                        ),
+                  // ── Last Command (descriptive) ──
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceControl,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: AppColors.borderFaint),
+                    ),
+                    child: Text(
+                      bt.lastSentCommand.isEmpty
+                          ? "—"
+                          : _commandLabel(bt.lastSentCommand),
+                      style: AppTypography.mono(
+                        fontSize: 10,
+                        color: bt.lastSentCommand.isEmpty
+                            ? AppColors.textMuted
+                            : AppColors.accentCyan,
                       ),
-                      const SizedBox(height: 2),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF4FC3F7).withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: const Color(0xFF4FC3F7).withOpacity(0.35),
-                          ),
-                        ),
-                        child: Text(
-                          ctrl.mode.label,
-                          style: GoogleFonts.robotoMono(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF4FC3F7),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
 
               const SizedBox(height: 8),
 
-              // ══ ROW 2: Last Command + Action Buttons ══
+              // ── ROW 2: Action Buttons ──
               Row(
                 children: [
-                  // Last sent command display
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Text(
-                          "LAST CMD",
-                          style: GoogleFonts.robotoMono(
-                            fontSize: 8,
-                            color: Colors.white24,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.04),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.07),
-                            ),
-                          ),
-                          child: Text(
-                            bt.lastSentCommand.isEmpty
-                                ? "  —  "
-                                : "  ${bt.lastSentCommand}  ",
-                            style: GoogleFonts.robotoMono(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const Spacer(),
 
-                  // ── Terminal Button ──
+                  // Terminal Button
                   _HeaderActionButton(
                     icon: Icons.terminal_rounded,
                     label: "TERM",
-                    tooltip: "Custom Terminal",
                     onPressed: () {
                       _dismissCallout();
                       Navigator.push(
@@ -377,13 +327,12 @@ class _ConnectionHeaderState extends State<ConnectionHeader> {
 
                   const SizedBox(width: 8),
 
-                  // ── Help/Info Button ──
+                  // Help/Info Button
                   Container(
                     key: _buttonKey,
                     child: _HeaderActionButton(
                       icon: Icons.help_outline_rounded,
                       label: "HELP",
-                      tooltip: "Instructions",
                       onPressed: () {
                         _dismissCallout();
                         Navigator.push(
@@ -417,11 +366,11 @@ class _StatusDot extends StatelessWidget {
       height: 10,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: connected ? const Color(0xFF4FC3F7) : const Color(0xFF444444),
+        color: connected ? AppColors.accentCyan : AppColors.textMuted,
         boxShadow: connected
             ? [
                 BoxShadow(
-                  color: const Color(0xFF4FC3F7).withOpacity(0.6),
+                  color: AppColors.accentCyan.withOpacity(0.6),
                   blurRadius: 8,
                   spreadRadius: 2,
                 ),
@@ -432,50 +381,44 @@ class _StatusDot extends StatelessWidget {
   }
 }
 
-/// Compact icon + label action button used in the header's second row.
 class _HeaderActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String tooltip;
   final VoidCallback onPressed;
 
   const _HeaderActionButton({
     required this.icon,
     required this.label,
-    required this.tooltip,
     required this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xFF4FC3F7).withOpacity(0.07),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFF4FC3F7).withOpacity(0.2)),
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.accentCyan.withOpacity(0.07),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: AppColors.accentCyan.withOpacity(0.2),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 15, color: const Color(0xFF4FC3F7)),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: GoogleFonts.robotoMono(
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF4FC3F7),
-                  letterSpacing: 0.8,
-                ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: AppColors.accentCyan),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: AppTypography.label(
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                color: AppColors.accentCyan,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

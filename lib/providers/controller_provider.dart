@@ -100,7 +100,11 @@ class ControllerProvider extends ChangeNotifier {
       _speedTrim--;
       notifyListeners();
     }
-    btService.sendCommand(cmd, throttle: true);
+    if (cmd == BtCommands.speedUp || cmd == BtCommands.speedDown) {
+      btService.sendCommand(cmd); // No throttle for discrete speed steps
+    } else {
+      btService.sendCommand(cmd, throttle: true);
+    }
   }
 
   void sendImmediate(String cmd) {

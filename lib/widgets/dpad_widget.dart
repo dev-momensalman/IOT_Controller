@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../constants/bt_commands.dart';
 import '../providers/controller_provider.dart';
+import '../theme/app_theme.dart';
 
-/// Directional control pad: Forward, Backward, Left, Right, Stop (center)
+/// Premium cross-shaped D-Pad with haptic feedback and glow effects.
 class DpadWidget extends StatelessWidget {
   const DpadWidget({super.key});
 
@@ -13,20 +14,34 @@ class DpadWidget extends StatelessWidget {
     return Consumer<ControllerProvider>(
       builder: (context, ctrl, _) {
         return SizedBox(
-          width: 280,
-          height: 280,
+          width: 260,
+          height: 260,
           child: Stack(
             alignment: Alignment.center,
             children: [
+              // ── Ambient glow base ──
+              Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(40),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.accentCyan.withOpacity(0.04),
+                      blurRadius: 40,
+                      spreadRadius: 10,
+                    ),
+                  ],
+                ),
+              ),
               // Forward
               Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: _DpadButton(
-                    icon: Icons.keyboard_arrow_up_rounded,
-                    label: "F",
+                  child: _DpadArrowButton(
+                    direction: _Direction.up,
                     onTap: () => ctrl.send(BtCommands.forward),
                     onRelease: () => ctrl.send(BtCommands.stop),
                   ),
@@ -38,9 +53,8 @@ class DpadWidget extends StatelessWidget {
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: _DpadButton(
-                    icon: Icons.keyboard_arrow_down_rounded,
-                    label: "B",
+                  child: _DpadArrowButton(
+                    direction: _Direction.down,
                     onTap: () => ctrl.send(BtCommands.backward),
                     onRelease: () => ctrl.send(BtCommands.stop),
                   ),
@@ -52,9 +66,8 @@ class DpadWidget extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 child: Center(
-                  child: _DpadButton(
-                    icon: Icons.keyboard_arrow_left_rounded,
-                    label: "L",
+                  child: _DpadArrowButton(
+                    direction: _Direction.left,
                     onTap: () => ctrl.send(BtCommands.left),
                     onRelease: () => ctrl.send(BtCommands.stop),
                   ),
@@ -66,16 +79,15 @@ class DpadWidget extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 child: Center(
-                  child: _DpadButton(
-                    icon: Icons.keyboard_arrow_right_rounded,
-                    label: "R",
+                  child: _DpadArrowButton(
+                    direction: _Direction.right,
                     onTap: () => ctrl.send(BtCommands.right),
                     onRelease: () => ctrl.send(BtCommands.stop),
                   ),
                 ),
               ),
-              // Auto-Forward / Stop (center)
-              _StopButton(
+              // Center Toggle Button: First press -> F (Cruise/Forward), Second press -> S (Stop)
+              _EStopButton(
                 isActive: ctrl.isAutoForward,
                 onTap: () => ctrl.toggleAutoForward(),
               ),
@@ -87,25 +99,26 @@ class DpadWidget extends StatelessWidget {
   }
 }
 
-// ─── D-Pad Directional Button ──────────────────────────────────────────────────
-class _DpadButton extends StatefulWidget {
-  final IconData icon;
-  final String label;
+// ─── Direction Enum ──────────────────────────────────────────────────────────
+enum _Direction { up, down, left, right }
+
+// ─── D-Pad Arrow Button ─────────────────────────────────────────────────────
+class _DpadArrowButton extends StatefulWidget {
+  final _Direction direction;
   final VoidCallback onTap;
   final VoidCallback onRelease;
 
-  const _DpadButton({
-    required this.icon,
-    required this.label,
+  const _DpadArrowButton({
+    required this.direction,
     required this.onTap,
     required this.onRelease,
   });
 
   @override
-  State<_DpadButton> createState() => _DpadButtonState();
+  State<_DpadArrowButton> createState() => _DpadArrowButtonState();
 }
 
-class _DpadButtonState extends State<_DpadButton>
+class _DpadArrowButtonState extends State<_DpadArrowButton>
     with SingleTickerProviderStateMixin {
   bool _pressed = false;
   late AnimationController _ac;
@@ -116,10 +129,10 @@ class _DpadButtonState extends State<_DpadButton>
     super.initState();
     _ac = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 100),
+      duration: const Duration(milliseconds: 80),
     );
-    _scale = Tween<double>(begin: 1.0, end: 0.88).animate(
-      CurvedAnimation(parent: _ac, curve: Curves.easeOut),
+    _scale = Tween<double>(begin: 1.0, end: 0.90).animate(
+      CurvedAnimation(parent: _ac, curve: Curves.easeOutBack),
     );
   }
 
@@ -129,15 +142,30 @@ class _DpadButtonState extends State<_DpadButton>
     super.dispose();
   }
 
+  IconData get _icon {
+    switch (widget.direction) {
+      case _Direction.up:
+        return Icons.expand_less_rounded;
+      case _Direction.down:
+        return Icons.expand_more_rounded;
+      case _Direction.left:
+        return Icons.chevron_left_rounded;
+      case _Direction.right:
+        return Icons.chevron_right_rounded;
+    }
+  }
+
   void _onDown() {
     setState(() => _pressed = true);
     _ac.forward();
+    HapticFeedback.lightImpact();
     widget.onTap();
   }
 
   void _onUp() {
     setState(() => _pressed = false);
     _ac.reverse();
+    HapticFeedback.selectionClick();
     widget.onRelease();
   }
 
@@ -151,33 +179,39 @@ class _DpadButtonState extends State<_DpadButton>
         scale: _scale,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 80),
-          width: 86,
-          height: 86,
+          width: 76,
+          height: 76,
           decoration: BoxDecoration(
             color: _pressed
-                ? const Color(0xFF4FC3F7).withOpacity(0.25)
-                : const Color(0xFF1E1E1E),
-            borderRadius: BorderRadius.circular(16),
+                ? AppColors.accentCyan.withOpacity(0.18)
+                : AppColors.surfaceControl,
+            borderRadius: BorderRadius.circular(AppDimens.radiusMedium),
             border: Border.all(
               color: _pressed
-                  ? const Color(0xFF4FC3F7)
-                  : Colors.white.withOpacity(0.1),
+                  ? AppColors.accentCyan.withOpacity(0.7)
+                  : AppColors.borderSubtle,
               width: 1.5,
             ),
             boxShadow: _pressed
                 ? [
                     BoxShadow(
-                      color: const Color(0xFF4FC3F7).withOpacity(0.3),
-                      blurRadius: 12,
+                      color: AppColors.accentCyan.withOpacity(0.25),
+                      blurRadius: 16,
                       spreadRadius: 2,
-                    )
+                    ),
                   ]
-                : null,
+                : [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
           ),
           child: Icon(
-            widget.icon,
-            color: _pressed ? const Color(0xFF4FC3F7) : Colors.white70,
-            size: 44,
+            _icon,
+            color: _pressed ? AppColors.accentCyan : AppColors.textSecondary,
+            size: 36,
           ),
         ),
       ),
@@ -185,17 +219,17 @@ class _DpadButtonState extends State<_DpadButton>
   }
 }
 
-// ─── Stop Button (Center) ──────────────────────────────────────────────────────
-class _StopButton extends StatefulWidget {
+// ─── E-STOP Center Button ──────────────────────────────────────────────────
+class _EStopButton extends StatefulWidget {
   final bool isActive;
   final VoidCallback onTap;
-  const _StopButton({required this.isActive, required this.onTap});
+  const _EStopButton({required this.isActive, required this.onTap});
 
   @override
-  State<_StopButton> createState() => _StopButtonState();
+  State<_EStopButton> createState() => _EStopButtonState();
 }
 
-class _StopButtonState extends State<_StopButton>
+class _EStopButtonState extends State<_EStopButton>
     with SingleTickerProviderStateMixin {
   bool _pressed = false;
   late AnimationController _ac;
@@ -206,10 +240,10 @@ class _StopButtonState extends State<_StopButton>
     super.initState();
     _ac = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 100),
+      duration: const Duration(milliseconds: 80),
     );
-    _scale = Tween<double>(begin: 1.0, end: 0.9).animate(
-      CurvedAnimation(parent: _ac, curve: Curves.easeOut),
+    _scale = Tween<double>(begin: 1.0, end: 0.88).animate(
+      CurvedAnimation(parent: _ac, curve: Curves.easeOutBack),
     );
   }
 
@@ -221,10 +255,16 @@ class _StopButtonState extends State<_StopButton>
 
   @override
   Widget build(BuildContext context) {
+    // When active: car is moving forward (F) -> button shows STOP (ready to stop).
+    // When inactive: car is stopped (S) -> button shows CRUISE/FWD (ready to move forward).
+    final isMoving = widget.isActive;
+    final primaryColor = isMoving ? AppColors.hazardRed : AppColors.accentCyan;
+
     return GestureDetector(
       onTapDown: (_) {
         setState(() => _pressed = true);
         _ac.forward();
+        HapticFeedback.heavyImpact();
         widget.onTap();
       },
       onTapUp: (_) {
@@ -238,47 +278,48 @@ class _StopButtonState extends State<_StopButton>
       child: ScaleTransition(
         scale: _scale,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 80),
-          width: 74,
-          height: 74,
+          duration: const Duration(milliseconds: 150),
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
             color: _pressed
-                ? const Color(0xFFEF4444)
-                : const Color(0xFFEF4444).withOpacity(0.85),
-            borderRadius: BorderRadius.circular(14),
+                ? primaryColor
+                : primaryColor.withOpacity(isMoving ? 0.85 : 0.15),
+            borderRadius: BorderRadius.circular(AppDimens.radiusMedium),
+            border: Border.all(
+              color: primaryColor.withOpacity(0.8),
+              width: 1.5,
+            ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFEF4444)
-                    .withOpacity(_pressed ? 0.7 : 0.35),
-                blurRadius: _pressed ? 18 : 10,
-                spreadRadius: _pressed ? 3 : 1,
+                color: primaryColor.withOpacity(_pressed ? 0.6 : (isMoving ? 0.4 : 0.15)),
+                blurRadius: _pressed ? 20 : (isMoving ? 14 : 8),
+                spreadRadius: _pressed ? 3 : (isMoving ? 2 : 0),
               ),
             ],
           ),
-          child: Icon(
-            widget.isActive ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            color: Colors.white,
-            size: 38,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isMoving ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                color: isMoving ? Colors.white : AppColors.accentCyan,
+                size: 28,
+              ),
+              Text(
+                isMoving ? "STOP" : "CRUISE",
+                style: AppTypography.label(
+                  fontSize: 7,
+                  color: isMoving
+                      ? Colors.white.withOpacity(0.9)
+                      : AppColors.accentCyan,
+                  letterSpacing: 1.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-// ignore: unused_element
-class _Label extends StatelessWidget {
-  final String text;
-  const _Label(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: GoogleFonts.robotoMono(
-        fontSize: 10,
-        color: Colors.white38,
-        letterSpacing: 1,
       ),
     );
   }

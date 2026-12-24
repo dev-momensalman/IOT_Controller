@@ -43,3 +43,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Release signing keys (Never commit to git)
+android/key.properties
+*.jks
+*.keystore
+
+# Local test lists & IDE configs
+testers.txt
+.vscode/

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/controller_provider.dart';
+import '../theme/app_theme.dart';
 
-/// Drive mode selector: MANUAL (M) / AUTO (A) / EXPERT (X)
+/// Segmented pill drive mode selector with ultra-responsive, non-blocking touch target.
 class ModeSelector extends StatelessWidget {
   const ModeSelector({super.key});
 
@@ -11,151 +12,130 @@ class ModeSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ControllerProvider>(
       builder: (context, ctrl, _) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 6),
-              child: Text(
-                "DRIVE MODE",
-                style: GoogleFonts.robotoMono(
-                  fontSize: 10,
-                  color: Colors.white30,
-                  letterSpacing: 1.5,
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: _ModeButton(
-                    mode: DriveMode.manual,
-                    isActive: ctrl.mode == DriveMode.manual,
-                    onTap: () => ctrl.setMode(DriveMode.manual),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ModeButton(
-                    mode: DriveMode.auto,
-                    isActive: ctrl.mode == DriveMode.auto,
-                    onTap: () => ctrl.setMode(DriveMode.auto),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ModeButton(
-                    mode: DriveMode.expert,
-                    isActive: ctrl.mode == DriveMode.expert,
-                    onTap: () => ctrl.setMode(DriveMode.expert),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ModeButton extends StatefulWidget {
-  final DriveMode mode;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _ModeButton({
-    required this.mode,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  State<_ModeButton> createState() => _ModeButtonState();
-}
-
-class _ModeButtonState extends State<_ModeButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ac;
-  late Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _ac = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-    );
-    _scale = Tween<double>(begin: 1.0, end: 0.92).animate(
-      CurvedAnimation(parent: _ac, curve: Curves.easeOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ac.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = const Color(0xFF4FC3F7);
-
-    return GestureDetector(
-      onTapDown: (_) => _ac.forward(),
-      onTapUp: (_) {
-        _ac.reverse();
-        widget.onTap();
-      },
-      onTapCancel: () => _ac.reverse(),
-      child: ScaleTransition(
-        scale: _scale,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          height: 56,
+        return Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimens.spacingSm,
+            vertical: 10,
+          ),
           decoration: BoxDecoration(
-            color: widget.isActive
-                ? accent.withOpacity(0.18)
-                : const Color(0xFF141414),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: widget.isActive ? accent : Colors.white.withOpacity(0.1),
-              width: widget.isActive ? 1.5 : 1,
-            ),
-            boxShadow: widget.isActive
-                ? [
-                    BoxShadow(
-                      color: accent.withOpacity(0.25),
-                      blurRadius: 14,
-                      spreadRadius: 1,
-                    )
-                  ]
-                : null,
+            color: AppColors.surfacePanel,
+            borderRadius: BorderRadius.circular(AppDimens.radiusMedium),
+            border: Border.all(color: AppColors.borderFaint),
           ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                widget.mode.icon,
-                color: widget.isActive ? accent : Colors.white38,
-                size: 18,
-              ),
-              const SizedBox(height: 3),
               Text(
-                widget.mode.label,
-                style: GoogleFonts.robotoMono(
-                  fontSize: 10,
-                  fontWeight: widget.isActive
-                      ? FontWeight.bold
-                      : FontWeight.normal,
-                  color: widget.isActive ? accent : Colors.white38,
-                  letterSpacing: 0.8,
+                "DRIVE MODE",
+                style: AppTypography.label(
+                  fontSize: 9,
+                  color: AppColors.textMuted,
                 ),
+              ),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final totalWidth = constraints.maxWidth;
+                  final modeWidth = totalWidth / 3;
+                  const buttonHeight = 48.0;
+
+                  return SizedBox(
+                    height: buttonHeight,
+                    child: Stack(
+                      children: [
+                        // ── Sliding cyan capsule (Ignored for touches so it never blocks gestures) ──
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 120),
+                          curve: Curves.easeOutQuad,
+                          left: ctrl.mode.index * modeWidth + 3,
+                          top: 0,
+                          bottom: 0,
+                          width: modeWidth - 6,
+                          child: IgnorePointer(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.accentCyan.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(
+                                  AppDimens.radiusSmall,
+                                ),
+                                border: Border.all(
+                                  color: AppColors.accentCyan.withOpacity(0.8),
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.accentCyan.withOpacity(0.25),
+                                    blurRadius: 10,
+                                    spreadRadius: 1,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // ── Interactive Mode Buttons with full hit-test area ──
+                        Row(
+                          children: DriveMode.values.map((mode) {
+                            final isActive = ctrl.mode == mode;
+                            return Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTapDown: (_) {
+                                  if (ctrl.mode != mode) {
+                                    HapticFeedback.selectionClick();
+                                    ctrl.setMode(mode);
+                                  }
+                                },
+                                onTap: () {
+                                  if (ctrl.mode != mode) {
+                                    HapticFeedback.selectionClick();
+                                    ctrl.setMode(mode);
+                                  }
+                                },
+                                child: Container(
+                                  height: buttonHeight,
+                                  color: Colors.transparent,
+                                  alignment: Alignment.center,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        mode.icon,
+                                        size: 16,
+                                        color: isActive
+                                            ? AppColors.accentCyan
+                                            : AppColors.textMuted,
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        mode.label,
+                                        style: AppTypography.label(
+                                          fontSize: 9,
+                                          fontWeight: isActive
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                          color: isActive
+                                              ? AppColors.accentCyan
+                                              : AppColors.textMuted,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
