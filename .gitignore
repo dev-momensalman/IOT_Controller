@@ -52,3 +52,6 @@ android/key.properties
 # Local test lists & IDE configs
 testers.txt
 .vscode/
+
+# Release bundles (keep out of Git)
+*.aab
