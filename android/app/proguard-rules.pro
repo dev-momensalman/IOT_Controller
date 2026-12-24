@@ -7,4 +7,5 @@
 -keep class com.matteocrippa.** { *; }
 -keep class com.rccontroller.rc_controller.** { *; }
 -dontwarn io.flutter.embedding.**
--keepattributes Signature,InnerClasses,EnclosingMethod
+-keepattributes Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+-keep public class * extends java.lang.Exception

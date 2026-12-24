@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'services/ad_service.dart';
+import 'services/analytics_service.dart';
 import 'services/bluetooth_service.dart';
 import 'providers/controller_provider.dart';
 import 'screens/splash_screen.dart';
@@ -10,6 +11,8 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Initialize Firebase Analytics & Crashlytics (linked with AdMob)
+  await AnalyticsService.initialize();
   // Initialize Google Mobile Ads asynchronously
   AdService.initialize();
 
@@ -60,6 +63,9 @@ class _RcControllerAppState extends State<RcControllerApp> {
         title: 'Arduino Bluetooth Car (RC)',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
+        navigatorObservers: [
+          if (AnalyticsService.observer != null) AnalyticsService.observer!,
+        ],
         initialRoute: '/',
         routes: {
           '/': (context) => const SplashScreen(),

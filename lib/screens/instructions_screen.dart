@@ -5,6 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../constants/bt_commands.dart';
 import '../services/ad_service.dart';
+import '../services/analytics_service.dart';
 
 const String _privacyPolicyUrl = 'https://dev-momensalman.github.io/IOT_Controller/';
 const String _developerEmail = 'momensalman.dev@gmail.com';
@@ -215,6 +216,7 @@ class _InstructionsScreenState extends State<InstructionsScreen> {
   }
 
   void _copyToClipboard(BuildContext context) {
+    AnalyticsService.logArduinoCodeCopied();
     Clipboard.setData(const ClipboardData(text: InstructionsScreen.arduinoCode)).then((_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -901,7 +903,10 @@ class _PrivacyLegalCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () => _openExternalUrl(context, _privacyPolicyUrl),
+              onPressed: () {
+                AnalyticsService.logPrivacyPolicyOpened();
+                _openExternalUrl(context, _privacyPolicyUrl);
+              },
               icon: const Icon(
                 Icons.open_in_new_rounded,
                 size: 16,
@@ -935,7 +940,7 @@ class _PrivacyLegalCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Version: v1.0.2",
+                "Version: v1.0.3",
                 style: GoogleFonts.robotoMono(
                   color: Colors.white38,
                   fontSize: 10,

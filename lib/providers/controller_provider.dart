@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/bt_commands.dart';
+import '../services/analytics_service.dart';
 import '../services/bluetooth_service.dart';
 
 enum DriveMode { manual, auto, expert }
@@ -58,6 +59,7 @@ class ControllerProvider extends ChangeNotifier {
   void setMode(DriveMode mode) {
     _mode = mode;
     btService.sendCommand(mode.command);
+    AnalyticsService.logDriveModeChanged(mode.name);
     notifyListeners();
   }
 

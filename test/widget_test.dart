@@ -102,6 +102,6 @@ void main() {
 
     expect(find.text('5. PRIVACY & LEGAL'), findsOneWidget);
     expect(find.text('OPEN PRIVACY POLICY'), findsOneWidget);
-    expect(find.text('Version: v1.0.2'), findsOneWidget);
+    expect(find.text('Version: v1.0.3'), findsOneWidget);
   });
 }

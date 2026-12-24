@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "885027917856",
+    "project_id": "khaleek-moemen",
+    "storage_bucket": "khaleek-moemen.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:885027917856:android:3dab3aafd350a9dcd2ac45",
+        "android_client_info": {
+          "package_name": "com.rccontroller.rc_controller"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyByLAYnI3q1au7m6xBS0qef9lTu-ROmgxY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

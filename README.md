@@ -11,7 +11,7 @@
 [![Dart](https://img.shields.io/badge/Dart-SDK_^3.9-0175C2?style=flat-square&logo=dart&logoColor=white)](https://dart.dev)
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.0.2-blueviolet?style=flat-square)](https://play.google.com/store/apps/details?id=com.rccontroller.rc_controller)
+[![Version](https://img.shields.io/badge/Version-1.0.3-blueviolet?style=flat-square)](https://play.google.com/store/apps/details?id=com.rccontroller.rc_controller)
 
 </div>
 
@@ -39,7 +39,7 @@
 - **💻 Live Serial Terminal** — Monitor real-time bidirectional serial traffic and send custom ASCII commands
 - **📖 Built-in Wiring Guide & Arduino Code** — Complete HC-05 / L298N pinout, voltage divider notes, academic references, and one-tap copyable `receiver_sketch.ino` with Watchdog protection
 - **🔒 Local-First Privacy** — 100% offline peer-to-peer Bluetooth connection with no login or personal data collection; in-app Privacy Policy link included
-- **💰 Non-Intrusive Monetization** — Google AdMob banners & disconnect interstitial kept strictly off the real-time driving screen
+- **📊 Analytics & Crash Reporting** — Firebase Analytics & Crashlytics linked directly with Google AdMob for ARPU, retention, and stability tracking (zero D-Pad latency impact)
 
 ---
 
@@ -49,7 +49,7 @@
 lib/
 ├── constants/          # Bluetooth ASCII command protocol
 ├── providers/          # ControllerProvider state management
-├── services/           # BluetoothService & AdService (debug test / live release IDs)
+├── services/           # BluetoothService, AdService & AnalyticsService (Firebase)
 ├── screens/
 │   ├── splash_screen.dart        # Branded launch screen
 │   ├── controller_screen.dart    # Main real-time driving cockpit
@@ -86,6 +86,7 @@ The app transmits **ASCII-encoded single characters** compatible with **HC-05, H
 | **Provider `^6.1.2`** | Reactive state management |
 | **bluetooth_classic `^0.0.4`** | Bluetooth Classic SPP communication |
 | **google_mobile_ads `^5.2.0`** | Google AdMob monetization (debug-safe / live release) |
+| **firebase_core / analytics / crashlytics** | Google Analytics, ARPU attribution & crash diagnostics |
 | **url_launcher `^6.3.1`** | In-app Privacy Policy & datasheet reference links |
 | **R8 + ProGuard + Edge-to-Edge** | Shrunk release bundle, native debug symbols & Android 15/16 support |
 

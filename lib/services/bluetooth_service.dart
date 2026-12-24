@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:bluetooth_classic/bluetooth_classic.dart';
 import 'package:bluetooth_classic/models/device.dart';
+import 'analytics_service.dart';
 
 enum BtConnectionState { disconnected, connecting, connected, error }
 
@@ -50,6 +51,7 @@ class BluetoothService extends ChangeNotifier {
       _connectedDevice = device;
       _state = BtConnectionState.connected;
       notifyListeners();
+      AnalyticsService.logBtConnected();
 
       _plugin.write('1'); // Sync initial gear with Arduino
 
@@ -108,9 +110,13 @@ class BluetoothService extends ChangeNotifier {
 
   // ─── Private ─────────────────────────────────────────────────────────────────
   void _onDisconnected() {
+    final wasConnected = _state == BtConnectionState.connected;
     _connectedDevice = null;
     _state = BtConnectionState.disconnected;
     notifyListeners();
+    if (wasConnected) {
+      AnalyticsService.logBtDisconnected();
+    }
   }
 
   @override
