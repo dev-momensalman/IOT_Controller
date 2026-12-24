@@ -122,8 +122,8 @@ class _ControllerScreenState extends State<ControllerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ControllerProvider>(
-      builder: (context, ctrl, _) {
+    return Consumer2<BluetoothService, ControllerProvider>(
+      builder: (context, bt, ctrl, _) {
         return Scaffold(
           backgroundColor: AppColors.surfaceDeep,
           body: SafeArea(
@@ -131,13 +131,12 @@ class _ControllerScreenState extends State<ControllerScreen> {
               children: [
                 // ── TOP: BT status header ──
                 ConnectionHeader(
-                  onActionPressed:
-                      context.read<BluetoothService>().isConnected
-                          ? () async {
-                              await context.read<BluetoothService>().disconnect();
-                              AdService.showInterstitialAd();
-                            }
-                          : _showDevicePicker,
+                  onActionPressed: bt.isConnected
+                      ? () async {
+                          await bt.disconnect();
+                          AdService.showInterstitialAd();
+                        }
+                      : _showDevicePicker,
                 ),
 
                 // ── Main responsive content ──

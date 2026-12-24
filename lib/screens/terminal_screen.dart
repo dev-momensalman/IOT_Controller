@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:provider/provider.dart';
-import '../services/ad_service.dart';
 import '../services/bluetooth_service.dart';
+import '../widgets/ad_banner_bar.dart';
 
 enum _LogType { sent, system, error }
 
@@ -31,13 +30,10 @@ class _TerminalScreenState extends State<TerminalScreen> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
-  BannerAd? _bannerAd;
-  bool _isBannerLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    _loadBanner();
     // Add initialization log
     _logs.add(_TerminalLogEntry(
       timestamp: DateTime.now(),
@@ -46,24 +42,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
     ));
   }
 
-  void _loadBanner() {
-    _bannerAd = AdService.createBannerAd(
-      onAdLoaded: () {
-        if (mounted) {
-          setState(() => _isBannerLoaded = true);
-        }
-      },
-      onAdFailed: (error) {
-        if (mounted) {
-          setState(() => _isBannerLoaded = false);
-        }
-      },
-    )..load();
-  }
-
   @override
   void dispose() {
-    _bannerAd?.dispose();
     _inputController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
@@ -170,14 +150,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
-      bottomNavigationBar: _isBannerLoaded && _bannerAd != null
-          ? Container(
-              color: const Color(0xFF08090C),
-              height: _bannerAd!.size.height.toDouble(),
-              width: _bannerAd!.size.width.toDouble(),
-              child: AdWidget(ad: _bannerAd!),
-            )
-          : null,
+      bottomNavigationBar: const AdBannerBar(hideWhenKeyboardOpen: true),
       appBar: AppBar(
         backgroundColor: const Color(0xFF141414),
         elevation: 0,
@@ -206,7 +179,6 @@ class _TerminalScreenState extends State<TerminalScreen> {
         ),
       ),
       body: SafeArea(
-        bottom: false,
         child: Column(
           children: [
             // ── Bluetooth Connection Status Bar ──
@@ -299,12 +271,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
 
             // ── Command Input Panel ──
             Container(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                8,
-                16,
-                MediaQuery.of(context).padding.bottom + 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: const Color(0xFF141414),
                 border: Border(top: BorderSide(color: Colors.white.withOpacity(0.06))),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:rc_controller/providers/controller_provider.dart';
 import 'package:rc_controller/screens/controller_screen.dart';
 import 'package:rc_controller/screens/instructions_screen.dart';
+import 'package:rc_controller/screens/terminal_screen.dart';
 import 'package:rc_controller/services/bluetooth_service.dart';
 import 'package:rc_controller/theme/app_theme.dart';
 import 'package:rc_controller/widgets/gear_selector.dart';
@@ -102,6 +103,29 @@ void main() {
 
     expect(find.text('5. PRIVACY & LEGAL'), findsOneWidget);
     expect(find.text('OPEN PRIVACY POLICY'), findsOneWidget);
-    expect(find.text('Version: v1.0.3'), findsOneWidget);
+    expect(find.text('Version: v1.0.4'), findsOneWidget);
+  });
+
+  testWidgets('Terminal screen renders cleanly without overflow or ad errors',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final btService = BluetoothService();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<BluetoothService>.value(
+        value: btService,
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: const TerminalScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('CUSTOM TERMINAL'), findsOneWidget);
+    expect(find.text('Enter custom command or string...'), findsOneWidget);
   });
 }

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../constants/bt_commands.dart';
-import '../services/ad_service.dart';
 import '../services/analytics_service.dart';
+import '../widgets/ad_banner_bar.dart';
 
 const String _privacyPolicyUrl = 'https://dev-momensalman.github.io/IOT_Controller/';
 const String _developerEmail = 'momensalman.dev@gmail.com';
@@ -185,36 +184,6 @@ void stopCar() {
 }
 
 class _InstructionsScreenState extends State<InstructionsScreen> {
-  BannerAd? _bannerAd;
-  bool _isBannerLoaded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadBanner();
-  }
-
-  void _loadBanner() {
-    _bannerAd = AdService.createBannerAd(
-      onAdLoaded: () {
-        if (mounted) {
-          setState(() => _isBannerLoaded = true);
-        }
-      },
-      onAdFailed: (error) {
-        if (mounted) {
-          setState(() => _isBannerLoaded = false);
-        }
-      },
-    )..load();
-  }
-
-  @override
-  void dispose() {
-    _bannerAd?.dispose();
-    super.dispose();
-  }
-
   void _copyToClipboard(BuildContext context) {
     AnalyticsService.logArduinoCodeCopied();
     Clipboard.setData(const ClipboardData(text: InstructionsScreen.arduinoCode)).then((_) {
@@ -279,14 +248,7 @@ class _InstructionsScreenState extends State<InstructionsScreen> {
           bottom: BorderSide(color: Colors.white.withOpacity(0.06)),
         ),
       ),
-      bottomNavigationBar: _isBannerLoaded && _bannerAd != null
-          ? Container(
-              color: const Color(0xFF08090C),
-              height: _bannerAd!.size.height.toDouble(),
-              width: _bannerAd!.size.width.toDouble(),
-              child: AdWidget(ad: _bannerAd!),
-            )
-          : null,
+      bottomNavigationBar: const AdBannerBar(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -940,7 +902,7 @@ class _PrivacyLegalCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Version: v1.0.3",
+                "Version: v1.0.4",
                 style: GoogleFonts.robotoMono(
                   color: Colors.white38,
                   fontSize: 10,

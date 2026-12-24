@@ -13,8 +13,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Initialize Firebase Analytics & Crashlytics (linked with AdMob)
   await AnalyticsService.initialize();
-  // Initialize Google Mobile Ads asynchronously
-  AdService.initialize();
+  // Initialize UMP Consent & Google Mobile Ads before loading ads
+  await AdService.initialize();
 
   // Lock to portrait orientation & enable Android 15+ Edge-to-Edge
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

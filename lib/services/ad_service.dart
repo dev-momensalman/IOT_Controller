@@ -1,15 +1,22 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 /// Centralized service for Google Mobile Ads (AdMob) integration.
-/// Preloads ads in the background and protects the real-time driving experience.
+/// Handles SDK initialization, UMP consent (EEA/UK), adaptive banner sizing,
+/// interstitial cooldowns, and protects the real-time driving experience.
 class AdService {
   AdService._();
 
   static bool _initialized = false;
+  static Future<void>? _initFuture;
   static InterstitialAd? _interstitialAd;
   static bool _isInterstitialLoading = false;
+  static DateTime? _lastInterstitialShownAt;
+
+  /// Minimum interval between full-screen interstitial ads on disconnect.
+  static const Duration _interstitialCooldown = Duration(seconds: 90);
 
   /// Uses official Google test ad unit IDs in debug mode to protect the
   /// AdMob account from invalid traffic, and live production unit IDs in release.
@@ -35,10 +42,25 @@ class AdService {
     return '';
   }
 
-  /// Initialize AdMob SDK once on startup.
-  static Future<void> initialize() async {
+  static bool get isInitialized => _initialized;
+
+  /// Initialize UMP consent (for EEA/UK users in release) and AdMob SDK once.
+  static Future<void> initialize() {
+    _initFuture ??= _initializeInternal();
+    return _initFuture!;
+  }
+
+  /// Ensures AdMob initialization has completed before requesting ads.
+  static Future<void> ensureInitialized() async {
     if (_initialized) return;
+    await initialize();
+  }
+
+  static Future<void> _initializeInternal() async {
     try {
+      if (!kDebugMode) {
+        await _gatherConsentSafely();
+      }
       await MobileAds.instance.initialize();
       _initialized = true;
       loadInterstitialAd();
@@ -49,14 +71,62 @@ class AdService {
     }
   }
 
-  /// Create and load an Adaptive Banner Ad.
+  /// Runs Google UMP consent check gracefully so non-EEA devices never block.
+  static Future<void> _gatherConsentSafely() async {
+    final completer = Completer<void>();
+    try {
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () async {
+          try {
+            await ConsentForm.loadAndShowConsentFormIfRequired((formError) {
+              if (formError != null) {
+                debugPrint('UMP consent form error: ${formError.message}');
+              }
+            });
+          } catch (_) {}
+          if (!completer.isCompleted) completer.complete();
+        },
+        (FormError error) {
+          if (kDebugMode) {
+            print('UMP requestConsentInfoUpdate error: ${error.message}');
+          }
+          if (!completer.isCompleted) completer.complete();
+        },
+      );
+      await completer.future.timeout(
+        const Duration(seconds: 6),
+        onTimeout: () {},
+      );
+    } catch (_) {
+      if (!completer.isCompleted) completer.complete();
+    }
+  }
+
+  /// Computes an Anchored Adaptive Banner size for the current screen width,
+  /// safely falling back to standard `AdSize.banner`.
+  static Future<AdSize> getAdaptiveBannerSize(double widthDp) async {
+    try {
+      final adaptive =
+          await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+        widthDp.truncate(),
+      );
+      return adaptive ?? AdSize.banner;
+    } catch (_) {
+      return AdSize.banner;
+    }
+  }
+
+  /// Create and load a Banner Ad (defaults to standard size; callers should
+  /// pass `getAdaptiveBannerSize` for anchored adaptive banners).
   static BannerAd createBannerAd({
     required void Function() onAdLoaded,
     void Function(LoadAdError error)? onAdFailed,
+    AdSize size = AdSize.banner,
   }) {
     return BannerAd(
       adUnitId: bannerAdUnitId,
-      size: AdSize.banner,
+      size: size,
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (_) => onAdLoaded(),
@@ -73,44 +143,56 @@ class AdService {
 
   /// Preload an Interstitial Ad in background.
   static void loadInterstitialAd() {
-    if (_isInterstitialLoading || _interstitialAd != null) return;
+    if (!_initialized || _isInterstitialLoading || _interstitialAd != null) {
+      return;
+    }
     _isInterstitialLoading = true;
 
-    InterstitialAd.load(
-      adUnitId: interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _interstitialAd = ad;
-          _isInterstitialLoading = false;
-          _interstitialAd!.fullScreenContentCallback =
-              FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (ad) {
-              ad.dispose();
-              _interstitialAd = null;
-              loadInterstitialAd(); // Preload next
-            },
-            onAdFailedToShowFullScreenContent: (ad, error) {
-              ad.dispose();
-              _interstitialAd = null;
-              loadInterstitialAd();
-            },
-          );
-        },
-        onAdFailedToLoad: (error) {
-          _interstitialAd = null;
-          _isInterstitialLoading = false;
-          if (kDebugMode) {
-            print('Interstitial failed to load: $error');
-          }
-        },
-      ),
-    );
+    try {
+      InterstitialAd.load(
+        adUnitId: interstitialAdUnitId,
+        request: const AdRequest(),
+        adLoadCallback: InterstitialAdLoadCallback(
+          onAdLoaded: (ad) {
+            _interstitialAd = ad;
+            _isInterstitialLoading = false;
+            _interstitialAd!.fullScreenContentCallback =
+                FullScreenContentCallback(
+              onAdDismissedFullScreenContent: (ad) {
+                ad.dispose();
+                _interstitialAd = null;
+                loadInterstitialAd(); // Preload next
+              },
+              onAdFailedToShowFullScreenContent: (ad, error) {
+                ad.dispose();
+                _interstitialAd = null;
+                loadInterstitialAd();
+              },
+            );
+          },
+          onAdFailedToLoad: (error) {
+            _interstitialAd = null;
+            _isInterstitialLoading = false;
+            if (kDebugMode) {
+              print('Interstitial failed to load: $error');
+            }
+          },
+        ),
+      );
+    } catch (_) {
+      _isInterstitialLoading = false;
+    }
   }
 
-  /// Safely show Interstitial Ad when vehicle is fully disconnected or session ends.
+  /// Safely show Interstitial Ad when vehicle is fully disconnected, respecting
+  /// the 90-second cooldown to prevent excessive ads on quick reconnects.
   static void showInterstitialAd({void Function()? onCompleted}) {
-    if (_interstitialAd != null) {
+    final now = DateTime.now();
+    final canShowCooldown = _lastInterstitialShownAt == null ||
+        now.difference(_lastInterstitialShownAt!) >= _interstitialCooldown;
+
+    if (_interstitialAd != null && canShowCooldown) {
+      _lastInterstitialShownAt = now;
       _interstitialAd!.show();
       _interstitialAd = null;
       if (onCompleted != null) onCompleted();
