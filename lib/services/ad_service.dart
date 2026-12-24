@@ -46,12 +46,14 @@ class AdService {
 
   /// Initialize UMP consent (for EEA/UK users in release) and AdMob SDK once.
   static Future<void> initialize() {
+    if (const bool.fromEnvironment('HIDE_ADS')) return Future.value();
     _initFuture ??= _initializeInternal();
     return _initFuture!;
   }
 
   /// Ensures AdMob initialization has completed before requesting ads.
   static Future<void> ensureInitialized() async {
+    if (const bool.fromEnvironment('HIDE_ADS')) return;
     if (_initialized) return;
     await initialize();
   }

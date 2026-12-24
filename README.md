@@ -11,7 +11,7 @@
 [![Dart](https://img.shields.io/badge/Dart-SDK_^3.9-0175C2?style=flat-square&logo=dart&logoColor=white)](https://dart.dev)
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.0.4-blueviolet?style=flat-square)](https://play.google.com/store/apps/details?id=com.rccontroller.rc_controller)
+[![Version](https://img.shields.io/badge/Version-1.0.0-blueviolet?style=flat-square)](https://play.google.com/store/apps/details?id=com.rccontroller.rc_controller)
 
 </div>
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'onboarding_screen.dart';
 
 /// Cyber-industrial splash screen with animated diagnostics sequence.
 class SplashScreen extends StatefulWidget {
@@ -57,10 +58,14 @@ class _SplashScreenState extends State<SplashScreen>
     }
     _diagController.forward();
 
-    // Phase 3: Navigate to main screen
+    // Phase 3: Navigate to onboarding (first run) or main screen
     await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed('/controller');
+    final done = await OnboardingScreen.isCompleted();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(
+      done ? '/controller' : '/onboarding',
+    );
   }
 
   @override

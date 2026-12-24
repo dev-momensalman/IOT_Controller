@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../constants/bt_commands.dart';
 import '../services/analytics_service.dart';
 import '../widgets/ad_banner_bar.dart';
+import 'onboarding_screen.dart';
 
 const String _privacyPolicyUrl = 'https://dev-momensalman.github.io/IOT_Controller/';
 const String _developerEmail = 'momensalman.dev@gmail.com';
@@ -244,6 +245,23 @@ class _InstructionsScreenState extends State<InstructionsScreen> {
             letterSpacing: 2.0,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Quick Tour',
+            icon: const Icon(
+              Icons.slideshow_rounded,
+              color: Color(0xFF4FC3F7),
+              size: 21,
+            ),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const OnboardingScreen(isReplay: true),
+                ),
+              );
+            },
+          ),
+        ],
         shape: Border(
           bottom: BorderSide(color: Colors.white.withOpacity(0.06)),
         ),
@@ -902,7 +920,7 @@ class _PrivacyLegalCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Version: v1.0.4",
+                "Version: v1.0.0",
                 style: GoogleFonts.robotoMono(
                   color: Colors.white38,
                   fontSize: 10,

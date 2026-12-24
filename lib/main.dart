@@ -6,6 +6,7 @@ import 'services/analytics_service.dart';
 import 'services/bluetooth_service.dart';
 import 'providers/controller_provider.dart';
 import 'screens/splash_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/controller_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -69,6 +70,7 @@ class _RcControllerAppState extends State<RcControllerApp> {
         initialRoute: '/',
         routes: {
           '/': (context) => const SplashScreen(),
+          '/onboarding': (context) => const OnboardingScreen(),
           '/controller': (context) => const ControllerScreen(),
         },
       ),
